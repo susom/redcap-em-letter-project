@@ -23,12 +23,21 @@ session_start();
 // HANDLE AJAX POST REQUESTS
 if (!empty($_POST['action'])) {
     // This page is no-auth. Portal actions act only on the record this browser session logged into
-    // (set at the login below); any record_id sent by the browser is ignored.
+    // (set at the login below).
     $session_record = (string) ($_SESSION['letter_portal_record'] ?? '');
     if ($session_record === '' || (string) ($_SESSION['letter_portal_pid'] ?? '') !== (string) $module->getProjectId()) {
         http_response_code(401);
         header('Content-Type: application/json');
         print json_encode(array("result" => "fail", "message" => "Your session has expired. Please log in again using the link in your email."));
+        exit();
+    }
+    // The page sends the record it was rendered for. If this browser has since logged into another record
+    // (for example in a second tab), refuse instead of silently acting on the other record.
+    $posted_record = (string) ($_POST['record_id'] ?? '');
+    if ($posted_record !== '' && $posted_record !== $session_record) {
+        http_response_code(409);
+        header('Content-Type: application/json');
+        print json_encode(array("result" => "fail", "message" => "This page belongs to a different login. Please reload the page, or log in again using the link in your email."));
         exit();
     }
     $_POST['record_id'] = $session_record;
@@ -52,18 +61,27 @@ if (!empty($_POST['action'])) {
         $data = array_merge($data, $_POST);
         unset($data['action']);
 
+        // Bind the save to the session's record (under the project's own record-ID field, which need not be
+        // called record_id) and to the configured final event, whatever the browser posted.
+        $record_id_field = REDCap::getRecordIdField();
+        if ($record_id_field !== 'record_id') {
+            unset($data['record_id']);
+        }
+        $data[$record_id_field] = $record;
+        $data['redcap_event_name'] = $event_name;
+
         //$module->emDEbug($_POST, $data, "DATA from12REQUEST"); exit;
 
         //if record id not set, bail
-        if (empty($data['record_id'])) {
-            $msg = "Error saving response for ".$data['record_id']." in ". $module->getProjectSetting('final-event');
+        if (empty($data[$record_id_field])) {
+            $msg = "Error saving response for ".$record." in ". $module->getProjectSetting('final-event');
             $result = array("result" => "error", "message" => $msg);
         } else {
 
             //overwrite to unselect the checkbox selections
             $q = REDCap::saveData('json', json_encode(array($data)), 'overwrite');
-            if (count($q['errors']) > 0) {
-                $msg = "Error saving response for " . $data['record_id'] . " in " . $module->getProjectSetting('final-event');
+            if (!empty($q['errors'])) {   // errors can be a string or an array
+                $msg = "Error saving response for " . $record . " in " . $module->getProjectSetting('final-event');
                 $module->emError($data, $q, $msg, "ERROR");
 
                 $result = array("result" => "error", "message" => $msg);
