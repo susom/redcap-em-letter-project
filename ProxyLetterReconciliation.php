@@ -22,8 +22,18 @@ session_start();
 
 // HANDLE AJAX POST REQUESTS
 if (!empty($_POST['action'])) {
+    // This page is no-auth. Portal actions act only on the record this browser session logged into
+    // (set at the login below); any record_id sent by the browser is ignored.
+    $session_record = (string) ($_SESSION['letter_portal_record'] ?? '');
+    if ($session_record === '' || (string) ($_SESSION['letter_portal_pid'] ?? '') !== (string) $module->getProjectId()) {
+        http_response_code(401);
+        header('Content-Type: application/json');
+        print json_encode(array("result" => "fail", "message" => "Your session has expired. Please log in again using the link in your email."));
+        exit();
+    }
+    $_POST['record_id'] = $session_record;
     $action = $_POST['action'];
-    $record = $_POST['record_id'];
+    $record = $session_record;
 
     if ($action == 'saveResponse') {
         //xsave the timestamp
@@ -51,7 +61,7 @@ if (!empty($_POST['action'])) {
         } else {
 
             //overwrite to unselect the checkbox selections
-            $q = REDCap::saveData('json', json_encode(array($data)), overwrite);
+            $q = REDCap::saveData('json', json_encode(array($data)), 'overwrite');
             if (count($q['errors']) > 0) {
                 $msg = "Error saving response for " . $data['record_id'] . " in " . $module->getProjectSetting('final-event');
                 $module->emError($data, $q, $msg, "ERROR");
@@ -139,6 +149,7 @@ if (!empty($_POST['action'])) {
 
 // HANDLE A LOGIN
 while (isset($_POST['login'])) {
+    unset($_SESSION['letter_portal_record'], $_SESSION['letter_portal_pid']);
     $email_code = $_GET['e'];
     $code = $_POST['code'];
     $print_page = $_POST['print_page'];
@@ -178,6 +189,12 @@ while (isset($_POST['login'])) {
         $_SESSION['msg'] = "Your code does not match the response expected from your link. Please use the link from your email.";
         break;
     }
+
+    // Code and emailed hash both matched: bind this browser session to the participant's record.
+    // GetLetter.php and the AJAX actions above only serve this record.
+    session_regenerate_id(true);
+    $_SESSION['letter_portal_record'] = (string) $participant_id;
+    $_SESSION['letter_portal_pid'] = (string) $module->getProjectId();
 
     $record = $participant_id;
     $name = $verify_data[$participant_id][$first_event_id]['name'];

@@ -572,19 +572,14 @@ class LetterProject extends \ExternalModules\AbstractExternalModule
 
         //filter fails on case sensitive search: foo vs Foo
         try {
-            $sql = sprintf("
+            // Parameterized: $code comes straight from the no-auth login form.
+            $sql = "
                 select record from $data_table
-                where project_id = %d
-                and event_id = %d
-                and field_name = '%s'
-                and value = '%s'",
-            $this->getProjectId(),
-            $event_id,
-            $code_field,
-            $code
-            );
-
-            $q = db_query($sql);
+                where project_id = ?
+                and event_id = ?
+                and field_name = ?
+                and value = ?";
+            $q = db_query($sql, [(int) $this->getProjectId(), (int) $event_id, (string) $code_field, (string) $code]);
             //$this->emDebug($sql, $q, db_num_rows($q));
 
             // If the code does not match any, return false
