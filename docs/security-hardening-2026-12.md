@@ -52,3 +52,34 @@ In the `study_id` case the cross-record write did not happen before either, beca
 
 (Tested on local REDCap 17.6.7, project 386, fake records L-1 and L-2. The record-ID field was renamed temporarily
 for the `study_id` case.)
+
+## Third commit: messages in the UI, and the framework CSRF token (Copilot + found while testing)
+
+* **Refusal messages are shown.** The 409 ("this page belongs to a different login") and 401 ("session expired")
+  responses go to the AJAX `.fail()` handlers, which only showed "saveResponse Failed!" and the like. The new
+  `alertAjaxFailure()` shows the server's message. Without one, it shows the old text plus "Please reload the page
+  and try again."
+* **The portal never sent the module framework's CSRF token (older than this PR).** With `framework-version` 15 and
+  no `no-csrf-pages`, the framework requires its token on every POST to this no-auth page. The login form, the
+  survey-complete auto-login form and the portal's AJAX calls sent none. On local REDCap 17.6.7 a real browser login
+  ended in the framework's "The 'redcap_csrf_token' parameter is required" exception. Master has the same
+  configuration, so check whether proxies can currently log in on production. Now:
+  * `pages/login.php` and the survey-complete form in `LetterProject.php` post `redcap_csrf_token` from
+    `getCSRFToken()`. The framework copies that field into its own token, so this is the name it reads.
+  * `pages/reconciliation.php` exposes the token. `js/letter_project.js` adds it to every jQuery POST
+    (`ajaxPrefilter`).
+  * This is the framework's double-submit cookie. Each page load issues a new one, so a page left open while the same
+    browser loads another portal page gets the framework's refusal, and the user sees "… Please reload the page and
+    try again."
+
+| Case (real browser, no hand-made tokens; project 386) | Before | After |
+|---|---|---|
+| Log in with the emailed code | **framework CSRF exception** | portal shown |
+| Save from the portal | (not reachable) | request reaches the module; its message is shown* |
+| Tab A after tab B logged in as another record | (not reachable) | "saveResponse Failed! Please reload the page and try again."; nothing written |
+| Tab A with a current token (reaches the module check) | generic "saveResponse Failed!" | "This page belongs to a different login. Please reload …"; nothing written |
+| API cases from commits 1–2 (bot access, injection, own PDF, 409) | pass | pass |
+
+\* The local test project has only a few of the portal's fields, so the save itself returns the module's "Error saving
+response" message there. The survey-complete auto-login was checked by code review only, because completing the
+witness survey isn't set up locally.

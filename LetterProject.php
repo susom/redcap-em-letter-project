@@ -71,6 +71,7 @@ class LetterProject extends \ExternalModules\AbstractExternalModule
                 <input type="hidden" name="code" value="<?php echo $email_code ?>"/>
                 <input type="hidden" name="login" value="1"/>
                 <input type="hidden" name="home" value="1"/>
+                <input type="hidden" name="redcap_csrf_token" value="<?php echo htmlspecialchars($this->getCSRFToken(), ENT_QUOTES) ?>"/>
             </form>
             <script>
                 $('#survey_complete').submit();

@@ -39,6 +39,8 @@ $image_url = $module->getUrl('images/stanford-healthcre.png',true,true );
     <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.12.9/umd/popper.min.js" integrity="sha384-ApNbgh9B+Y1QKtv3Rn7W3mgPxhU9K/ScQsAP7hUibX39j7fakFPskvXusvfa0b4Q" crossorigin="anonymous"></script>
     <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.1.3/js/bootstrap.min.js" crossorigin="anonymous"></script>
 
+    <!-- The module framework requires its CSRF token on every POST to this no-auth page (sent by js/letter_project.js). -->
+    <script>window.LETTER_CSRF_TOKEN = <?php echo json_encode($module->getCSRFToken()) ?>;</script>
     <script src="<?php echo $module->getUrl("js/letter_project.js", true, true) ?>"></script>
 
 </head>

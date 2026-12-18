@@ -1,3 +1,24 @@
+// Refused portal requests carry a message: 401 when the session expired, 409 when this page belongs to another
+// login in the same browser (for example a second tab). Show it, with the generic text as a fallback.
+function alertAjaxFailure(xhr, fallback) {
+    var msg = null;
+    try {
+        var body = (xhr && xhr.responseJSON) ? xhr.responseJSON : JSON.parse((xhr && xhr.responseText) || "");
+        if (body && body.message) { msg = body.message; }
+    } catch (e) { /* not JSON */ }
+    alert(msg || (fallback + " Please reload the page and try again."));
+}
+
+// The module framework rejects any POST to this no-auth page without its CSRF token (double-submit cookie).
+if (window.jQuery && jQuery.ajaxPrefilter) {
+    jQuery.ajaxPrefilter(function (options) {
+        if (window.LETTER_CSRF_TOKEN && String(options.type || "").toUpperCase() === "POST") {
+            var t = "redcap_csrf_token=" + encodeURIComponent(window.LETTER_CSRF_TOKEN);
+            options.data = options.data ? options.data + "&" + t : t;
+        }
+    });
+}
+
 $(document).ready(function() {
     console.log();
 
@@ -119,8 +140,8 @@ $(document).ready(function() {
                     alert (data.message);
                 }
             })
-            .fail(function() {
-                alert ('Email PDF Failed!');
+            .fail(function(xhr) {
+                alertAjaxFailure(xhr, 'Email PDF Failed!');
                 console.log( "error saving responses : statusText:  " + jqxhr.statusText);
                 console.log( "error saving responses : status: " + jqxhr.status);
             })
@@ -153,8 +174,8 @@ $(document).ready(function() {
                     return false;
                 }
             })
-            .fail(function() {
-                alert ('DOWNLOAD PDF Failed!');
+            .fail(function(xhr) {
+                alertAjaxFailure(xhr, 'DOWNLOAD PDF Failed!');
                 console.log( "error saving responses : statusText:  " + jqxhr.statusText);
                 console.log( "error saving responses : status: " + jqxhr.status);
             })
@@ -190,8 +211,8 @@ $(document).ready(function() {
                     return false;
                 }
             })
-            .fail(function() {
-                alert ('PRINT PDF Failed!');
+            .fail(function(xhr) {
+                alertAjaxFailure(xhr, 'PRINT PDF Failed!');
                 console.log( "error saving responses : statusText:  " + jqxhr.statusText);
                 console.log( "error saving responses : status: " + jqxhr.status);
             })
@@ -242,8 +263,8 @@ $(document).ready(function() {
 
                 }
             })
-            .fail(function() {
-                alert ('Email PDF Failed!');
+            .fail(function(xhr) {
+                alertAjaxFailure(xhr, 'Email PDF Failed!');
                 console.log( "error saving responses : statusText:  " + jqxhr.statusText);
                 console.log( "error saving responses : status: " + jqxhr.status);
             })
@@ -287,8 +308,8 @@ $(document).ready(function() {
                     alert (data.message);
                 }
             })
-            .fail(function() {
-                alert ('Email PDF Failed!');
+            .fail(function(xhr) {
+                alertAjaxFailure(xhr, 'Email PDF Failed!');
                 console.log( "error saving responses : statusText:  " + jqxhr.statusText);
                 console.log( "error saving responses : status: " + jqxhr.status);
             })
@@ -326,8 +347,8 @@ IS THIS NEEDED??
                         //alert ("Your entries has been saved.");
                     }
                 })
-                .fail(function() {
-                    alert ('checkWitnessForm Failed!');
+                .fail(function(xhr) {
+                    alertAjaxFailure(xhr, 'checkWitnessForm Failed!');
                     console.log( "error saving responses : statusText:  " + jqxhr.statusText);
                     console.log( "error saving responses : status: " + jqxhr.status);
                 })
@@ -359,8 +380,8 @@ IS THIS NEEDED??
                     //alert ("Your entries has been saved.");
                 }
             })
-            .fail(function() {
-                alert ('updatePDF Failed!');
+            .fail(function(xhr) {
+                alertAjaxFailure(xhr, 'updatePDF Failed!');
                 console.log( "error saving responses : statusText:  " + jqxhr.statusText);
                 console.log( "error saving responses : status: " + jqxhr.status);
             })
@@ -475,8 +496,8 @@ IS THIS NEEDED??
                     //alert ("Your entries has been saved.");
                 }
             })
-            .fail(function() {
-                alert ('saveResponse Failed!');
+            .fail(function(xhr) {
+                alertAjaxFailure(xhr, 'saveResponse Failed!');
                 console.log( "error saving responses : statusText:  " + jqxhr.statusText);
                 console.log( "error saving responses : status: " + jqxhr.status);
             })
