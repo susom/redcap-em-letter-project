@@ -53,6 +53,7 @@ namespace Stanford\LetterProject;
     </div>
         <div class="row justify-content-center align-items-center h-100">
         <form role='form' method='POST' name='frm'>
+            <input type="hidden" name="redcap_csrf_token" value="<?php echo htmlspecialchars($module->getCSRFToken(), ENT_QUOTES) ?>">
             <div class="text-center">
                 <div class="input-group input-group-lg text-center code w-100 login_email">
                     <input autofocus type="text" id='code' name='code' class="form-control text-center" placeholder="email address" aria-describedby="basic-addon1">
